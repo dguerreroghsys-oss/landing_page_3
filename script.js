@@ -1,0 +1,211 @@
+const PHONE_NUMBER = "5491171283985";
+
+const menuToggle = document.getElementById("menuToggle");
+const mainMenu = document.getElementById("mainMenu");
+const contactForm = document.getElementById("contactForm");
+const heroCopyBlock = document.querySelector(".hero-copy-block");
+const heroMediaWrap = document.querySelector(".hero-media-wrap");
+const heroImage = document.querySelector(".hero-img");
+const formStatus = document.getElementById("formStatus");
+
+if (menuToggle && mainMenu) {
+  const closeMenu = () => {
+    mainMenu.classList.remove("is-open");
+    menuToggle.classList.remove("active");
+    menuToggle.setAttribute("aria-expanded", "false");
+    menuToggle.setAttribute("aria-label", "Abrir menú");
+  };
+
+  menuToggle.addEventListener("click", () => {
+    const isOpen = mainMenu.classList.toggle("is-open");
+    menuToggle.classList.toggle("active", isOpen);
+    menuToggle.setAttribute("aria-expanded", String(isOpen));
+    menuToggle.setAttribute("aria-label", isOpen ? "Cerrar menú" : "Abrir menú");
+  });
+
+  mainMenu.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => {
+      closeMenu();
+    });
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!mainMenu.classList.contains("is-open")) {
+      return;
+    }
+
+    const target = event.target;
+    if (target instanceof Node && !mainMenu.contains(target) && !menuToggle.contains(target)) {
+      closeMenu();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      closeMenu();
+    }
+  });
+}
+
+if (contactForm) {
+  const nameInput = contactForm.querySelector('input[name="name"]');
+  const messageInput = contactForm.querySelector('textarea[name="message"]');
+  const nameError = document.getElementById("nameError");
+  const messageError = document.getElementById("messageError");
+
+  const setFieldError = (input, errorElement, message) => {
+    if (!(input instanceof HTMLElement) || !(errorElement instanceof HTMLElement)) {
+      return;
+    }
+
+    input.setAttribute("aria-invalid", "true");
+    errorElement.textContent = message;
+  };
+
+  const clearFieldError = (input, errorElement) => {
+    if (!(input instanceof HTMLElement) || !(errorElement instanceof HTMLElement)) {
+      return;
+    }
+
+    input.removeAttribute("aria-invalid");
+    errorElement.textContent = "";
+  };
+
+  const clearStatus = () => {
+    if (formStatus) {
+      formStatus.textContent = "";
+    }
+  };
+
+  if (nameInput && nameError) {
+    nameInput.addEventListener("input", () => {
+      clearFieldError(nameInput, nameError);
+      clearStatus();
+    });
+  }
+
+  if (messageInput && messageError) {
+    messageInput.addEventListener("input", () => {
+      clearFieldError(messageInput, messageError);
+      clearStatus();
+    });
+  }
+
+  contactForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+
+    const formData = new FormData(contactForm);
+    const name = String(formData.get("name") || "").trim();
+    const company = String(formData.get("company") || "").trim();
+    const message = String(formData.get("message") || "").trim();
+
+    let hasErrors = false;
+
+    if (nameInput && nameError) {
+      clearFieldError(nameInput, nameError);
+    }
+
+    if (messageInput && messageError) {
+      clearFieldError(messageInput, messageError);
+    }
+
+    clearStatus();
+
+    if (!name) {
+      hasErrors = true;
+      if (nameInput && nameError) {
+        setFieldError(nameInput, nameError, "Por favor, completá tu nombre.");
+      }
+    }
+
+    if (message && message.length < 12) {
+      hasErrors = true;
+      if (messageInput && messageError) {
+        setFieldError(messageInput, messageError, "Sumá más detalle para ayudarte mejor (mínimo 12 caracteres).");
+      }
+    }
+
+    if (hasErrors) {
+      if (formStatus) {
+        formStatus.textContent = "Revisá los campos marcados para continuar.";
+      }
+      return;
+    }
+
+    const parts = [
+      `Hola, soy ${name}.`,
+      "Quiero solicitar asistencia técnica con Guerrero e Hijos."
+    ];
+
+    if (company) {
+      parts.push(`Empresa: ${company}.`);
+    }
+
+    if (message) {
+      parts.push(`Detalle: ${message}.`);
+    }
+
+    const whatsappUrl = `https://wa.me/${PHONE_NUMBER}?text=${encodeURIComponent(parts.join(" "))}`;
+    const popup = window.open(whatsappUrl, "_blank", "noopener");
+
+    if (!popup) {
+      window.location.href = whatsappUrl;
+      return;
+    }
+
+    if (formStatus) {
+      formStatus.textContent = "Abrimos WhatsApp en una nueva pestaña para continuar la consulta.";
+    }
+  });
+}
+
+const syncHeroMediaHeight = () => {
+  if (!heroCopyBlock || !heroMediaWrap || !heroImage) {
+    return;
+  }
+
+  if (window.innerWidth <= 1080) {
+    heroMediaWrap.style.removeProperty("height");
+    heroImage.style.removeProperty("height");
+    return;
+  }
+
+  const copyHeight = Math.ceil(heroCopyBlock.getBoundingClientRect().height);
+  heroMediaWrap.style.height = `${copyHeight}px`;
+  heroImage.style.height = `${copyHeight}px`;
+};
+
+let resizeTimer;
+window.addEventListener("resize", () => {
+  window.clearTimeout(resizeTimer);
+  resizeTimer = window.setTimeout(syncHeroMediaHeight, 120);
+});
+
+window.addEventListener("load", syncHeroMediaHeight);
+syncHeroMediaHeight();
+
+const revealElements = document.querySelectorAll(".reveal");
+
+if ("IntersectionObserver" in window && revealElements.length > 0) {
+  const observer = new IntersectionObserver(
+    (entries, currentObserver) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) {
+          return;
+        }
+
+        entry.target.classList.add("is-visible");
+        currentObserver.unobserve(entry.target);
+      });
+    },
+    { threshold: 0.2 }
+  );
+
+  revealElements.forEach((element) => {
+    observer.observe(element);
+  });
+} else {
+  revealElements.forEach((element) => {
+    element.classList.add("is-visible");
+  });
+}
